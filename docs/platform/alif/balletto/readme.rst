@@ -22,7 +22,7 @@ It supports the B1 parts with 1824K of MRAM available to the applications and
 
 The Balletto port shares its code with the Ensemble port, in
 ``platform/ext/target/alif/common``. It supports the same partitions and
-isolation level, uses MCUboot in the same way, and is built, programmed and
+isolation levels, uses MCUboot in the same way, and is built, programmed and
 updated in the same way: see :doc:`the Ensemble documentation
 </platform/alif/ensemble/readme>`, including its warning about the security
 of the port. The rest of this document lists the differences.

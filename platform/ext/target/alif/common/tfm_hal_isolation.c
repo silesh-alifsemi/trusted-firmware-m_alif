@@ -6,10 +6,16 @@
  */
 
 /*
- * Isolation HAL for the Alif SoCs. Only isolation level 1 is supported: the
- * SAU and the TCM gate units separate the SPE from the NSPE and all secure
- * partitions run privileged. The secure MPU only sets the memory attributes
- * needed to write MRAM.
+ * Isolation HAL for the Alif SoCs, for isolation levels 1 and 2. The SAU and
+ * the TCM gate units separate the SPE from the NSPE.
+ *
+ * At isolation level 1 all secure partitions run privileged, the secure MPU
+ * only sets the memory attributes needed to write MRAM.
+ *
+ * At isolation level 2 the Application RoT partitions run unprivileged. The
+ * secure MPU gives them access to their code and data, all of them sharing
+ * the same regions, and to the peripherals that they declare as named MMIO
+ * assets. The SPM and the PSA RoT partitions run privileged.
  */
 
 #include <arm_cmse.h>
@@ -82,21 +88,29 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_bind_boundary(
     const struct asset_desc_t *p_asset;
     const uintptr_t *mmio_list;
     size_t mmio_list_length;
+    struct platform_data_t *plat_data;
     uint32_t partition_attrs;
     bool ns_agent_tz;
+    bool privileged;
     uint32_t i, j;
 
     if (!p_ldinf || !p_boundary) {
         FIH_RET(fih_int_encode(TFM_HAL_ERROR_GENERIC));
     }
 
+#if TFM_ISOLATION_LEVEL == 1
+    privileged = true;
+#else
+    privileged = IS_PSA_ROT(p_ldinf);
+#endif
+
     p_asset = LOAD_INFO_ASSET(p_ldinf);
     get_partition_named_mmio_list(&mmio_list, &mmio_list_length);
 
     /*
-     * The partitions run privileged and the Alif SoCs have no peripheral
-     * protection controller, so the peripherals need no set up. Only check
-     * that a named MMIO asset is one that the platform allows.
+     * The Alif SoCs have no peripheral protection controller. Check that a
+     * named MMIO asset is one that the platform allows, and map it in the
+     * MPU for an unprivileged partition.
      */
     for (i = 0; i < p_ldinf->nassets; i++) {
         if (p_asset[i].attr & ASSET_ATTR_NUMBERED_MMIO) {
@@ -116,12 +130,22 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_bind_boundary(
         if (j == mmio_list_length) {
             FIH_RET(fih_int_encode(TFM_HAL_ERROR_GENERIC));
         }
+
+        if (!privileged) {
+            plat_data = REFERENCE_TO_PTR(p_asset[i].dev.dev_ref,
+                                         struct platform_data_t *);
+            if (mpu_add_unpriv_periph_region(plat_data->periph_start,
+                                             plat_data->periph_limit) !=
+                TFM_PLAT_ERR_SUCCESS) {
+                FIH_RET(fih_int_encode(TFM_HAL_ERROR_GENERIC));
+            }
+        }
     }
 
     ns_agent_tz = IS_NS_AGENT_TZ(p_ldinf);
 
-    /* Isolation level 1: every partition is privileged */
-    partition_attrs = PROT_BOUNDARY_VAL;
+    partition_attrs = ((uint32_t)privileged << HANDLE_ATTR_PRIV_POS) &
+                      HANDLE_ATTR_PRIV_MASK;
     partition_attrs |= ((uint32_t)ns_agent_tz << HANDLE_ATTR_NS_POS) &
                        HANDLE_ATTR_NS_MASK;
     *p_boundary = (uintptr_t)partition_attrs;

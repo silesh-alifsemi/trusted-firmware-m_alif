@@ -18,8 +18,10 @@
 #include "tfm_peripherals_def.h"
 #include "soc_memory_map.h"
 
-/* MPU memory attribute index for Device memory */
+/* MPU memory attribute indexes */
 #define MPU_ATTR_IDX_DEVICE     0U
+#define MPU_ATTR_IDX_CODE       1U
+#define MPU_ATTR_IDX_DATA       2U
 
 /*
  * MRAM areas written by the secure image: the storage areas, and for the
@@ -37,6 +39,38 @@
                                              MPU_ATTR_IDX_DEVICE)
 #define MPU_ATTR_DEVICE         ARM_MPU_ATTR(ARM_MPU_ATTR_DEVICE, \
                                              ARM_MPU_ATTR_DEVICE_nGnRE)
+/*
+ * The regions of the unprivileged code and data keep the attributes of the
+ * default memory map: Normal memory, write-through for MRAM and write-back
+ * for the DTCM.
+ */
+#define MPU_ATTR_CODE           ARM_MPU_ATTR(ARM_MPU_ATTR_MEMORY_(1U, 0U, 1U, 0U), \
+                                             ARM_MPU_ATTR_MEMORY_(1U, 0U, 1U, 0U))
+#define MPU_ATTR_DATA           ARM_MPU_ATTR(ARM_MPU_ATTR_MEMORY_(1U, 1U, 1U, 1U), \
+                                             ARM_MPU_ATTR_MEMORY_(1U, 1U, 1U, 1U))
+
+#ifdef TFM_PXN_ENABLE
+#define MPU_RLAR(limit, pxn, idx)   ARM_MPU_RLAR_PXN((limit), (pxn), (idx))
+#else
+#define MPU_RLAR(limit, pxn, idx)   ARM_MPU_RLAR((limit), (idx))
+#endif
+
+/*
+ * Static MPU regions: the writable MRAM, and at isolation level 2 the code
+ * and data that the unprivileged Application RoT partitions can access.
+ */
+#if TFM_ISOLATION_LEVEL == 2
+#ifdef CONFIG_TFM_PARTITION_META
+#define MPU_NUM_STATIC_REGIONS  6U
+#else
+#define MPU_NUM_STATIC_REGIONS  5U
+#endif
+#else
+#define MPU_NUM_STATIC_REGIONS  1U
+#endif
+
+/* Number of MPU regions of the RTSS cores */
+#define ALIF_MPU_NUM_REGIONS    16U
 
 #if ((MRAM_RW_BASE % 32) != 0)
 #error "The writable MRAM area must be aligned to the 32 bytes MPU granule"
@@ -51,6 +85,21 @@
 /* The section names come from the linker script */
 REGION_DECLARE(Image$$, ER_VENEER, $$Base);
 REGION_DECLARE(Image$$, VENEER_ALIGN, $$Limit);
+#if TFM_ISOLATION_LEVEL == 2
+REGION_DECLARE(Image$$, TFM_UNPRIV_CODE_START, $$RO$$Base);
+REGION_DECLARE(Image$$, TFM_UNPRIV_CODE_END, $$RO$$Limit);
+REGION_DECLARE(Image$$, TFM_APP_CODE_START, $$Base);
+REGION_DECLARE(Image$$, TFM_APP_CODE_END, $$Base);
+REGION_DECLARE(Image$$, TFM_APP_RW_STACK_START, $$Base);
+REGION_DECLARE(Image$$, TFM_APP_RW_STACK_END, $$Base);
+#ifdef CONFIG_TFM_PARTITION_META
+REGION_DECLARE(Image$$, TFM_SP_META_PTR, $$ZI$$Base);
+REGION_DECLARE(Image$$, TFM_SP_META_PTR_END, $$ZI$$Limit);
+#endif
+#endif /* TFM_ISOLATION_LEVEL == 2 */
+
+/* Number of MPU regions in use, the static ones and the peripheral ones */
+static uint32_t mpu_num_regions;
 
 struct sau_cfg_t {
     uint32_t base;
@@ -273,18 +322,118 @@ fih_int fih_verify_tgu_cfg(void)
 }
 #endif /* TFM_FIH_PROFILE_ON */
 
+/*
+ * The region addresses come from the linker, so the regions are computed at
+ * run time rather than kept in a constant table.
+ */
+static void mpu_get_static_regions(ARM_MPU_Region_t regions[MPU_NUM_STATIC_REGIONS])
+{
+    uint32_t i = 0U;
+
+    /* Writable MRAM: read-write, privileged only, execute never */
+    regions[i].RBAR = MPU_MRAM_RW_RBAR;
+    regions[i++].RLAR = MPU_MRAM_RW_RLAR;
+
+#if TFM_ISOLATION_LEVEL == 2
+    /* Veneers: read-only, unprivileged, executable */
+    regions[i].RBAR = ARM_MPU_RBAR((uint32_t)&REGION_NAME(Image$$, ER_VENEER, $$Base),
+                                   ARM_MPU_SH_NON, ARM_MPU_AP_RO, ARM_MPU_AP_NP, 0U);
+    regions[i++].RLAR = MPU_RLAR((uint32_t)&REGION_NAME(Image$$, VENEER_ALIGN, $$Limit) - 1,
+                                 0U, MPU_ATTR_IDX_CODE);
+
+    /* Code shared with the unprivileged partitions: read-only, executable */
+    regions[i].RBAR = ARM_MPU_RBAR(
+                    (uint32_t)&REGION_NAME(Image$$, TFM_UNPRIV_CODE_START, $$RO$$Base),
+                    ARM_MPU_SH_NON, ARM_MPU_AP_RO, ARM_MPU_AP_NP, 0U);
+    regions[i++].RLAR = MPU_RLAR(
+                    (uint32_t)&REGION_NAME(Image$$, TFM_UNPRIV_CODE_END, $$RO$$Limit) - 1,
+                    0U, MPU_ATTR_IDX_CODE);
+
+    /*
+     * Application RoT code: read-only, executable by the unprivileged
+     * partitions only if PXN is used
+     */
+    regions[i].RBAR = ARM_MPU_RBAR((uint32_t)&REGION_NAME(Image$$, TFM_APP_CODE_START, $$Base),
+                                   ARM_MPU_SH_NON, ARM_MPU_AP_RO, ARM_MPU_AP_NP, 0U);
+    regions[i++].RLAR = MPU_RLAR((uint32_t)&REGION_NAME(Image$$, TFM_APP_CODE_END, $$Base) - 1,
+                                 1U, MPU_ATTR_IDX_CODE);
+
+    /* Application RoT data and stacks: read-write, execute never */
+    regions[i].RBAR = ARM_MPU_RBAR(
+                    (uint32_t)&REGION_NAME(Image$$, TFM_APP_RW_STACK_START, $$Base),
+                    ARM_MPU_SH_NON, ARM_MPU_AP_RW, ARM_MPU_AP_NP, 1U);
+    regions[i++].RLAR = MPU_RLAR(
+                    (uint32_t)&REGION_NAME(Image$$, TFM_APP_RW_STACK_END, $$Base) - 1,
+                    1U, MPU_ATTR_IDX_DATA);
+
+#ifdef CONFIG_TFM_PARTITION_META
+    /* Partition metadata pointer: read-write, execute never */
+    regions[i].RBAR = ARM_MPU_RBAR((uint32_t)&REGION_NAME(Image$$, TFM_SP_META_PTR, $$ZI$$Base),
+                                   ARM_MPU_SH_NON, ARM_MPU_AP_RW, ARM_MPU_AP_NP, 1U);
+    regions[i++].RLAR = MPU_RLAR(
+                    (uint32_t)&REGION_NAME(Image$$, TFM_SP_META_PTR_END, $$ZI$$Limit) - 1,
+                    1U, MPU_ATTR_IDX_DATA);
+#endif
+#endif /* TFM_ISOLATION_LEVEL == 2 */
+}
+
 enum tfm_plat_err_t mpu_init_cfg(void)
 {
+    ARM_MPU_Region_t regions[MPU_NUM_STATIC_REGIONS];
+    uint32_t i;
+
     /*
      * MRAM must be written through a Device memory mapping, see
-     * Driver_Flash_MRAM.c. All secure code runs privileged at isolation
-     * level 1, so the default memory map is used for everything else.
+     * Driver_Flash_MRAM.c. The privileged code uses the default memory map
+     * for everything else.
      */
+    mpu_get_static_regions(regions);
+
     ARM_MPU_Disable();
 
     ARM_MPU_SetMemAttr(MPU_ATTR_IDX_DEVICE, MPU_ATTR_DEVICE);
-    ARM_MPU_SetRegion(0U, MPU_MRAM_RW_RBAR, MPU_MRAM_RW_RLAR);
+#if TFM_ISOLATION_LEVEL == 2
+    ARM_MPU_SetMemAttr(MPU_ATTR_IDX_CODE, MPU_ATTR_CODE);
+    ARM_MPU_SetMemAttr(MPU_ATTR_IDX_DATA, MPU_ATTR_DATA);
+#endif
 
+    for (i = 0U; i < MPU_NUM_STATIC_REGIONS; i++) {
+        ARM_MPU_SetRegion(i, regions[i].RBAR, regions[i].RLAR);
+    }
+    mpu_num_regions = MPU_NUM_STATIC_REGIONS;
+
+    ARM_MPU_Enable(MPU_CTRL_PRIVDEFENA_Msk);
+
+    return TFM_PLAT_ERR_SUCCESS;
+}
+
+enum tfm_plat_err_t mpu_add_unpriv_periph_region(uint32_t base, uint32_t limit)
+{
+    uint32_t rbar = ARM_MPU_RBAR(base, ARM_MPU_SH_NON, ARM_MPU_AP_RW,
+                                 ARM_MPU_AP_NP, 1U);
+    uint32_t rlar = MPU_RLAR(limit, 1U, MPU_ATTR_IDX_DEVICE);
+    uint32_t i;
+
+    if (((base & ~MPU_RBAR_BASE_Msk) != 0U) ||
+        ((limit & ~MPU_RLAR_LIMIT_Msk) != ~MPU_RLAR_LIMIT_Msk)) {
+        return TFM_PLAT_ERR_INVALID_INPUT;
+    }
+
+    /* Several partitions can use the same peripheral, map it once */
+    for (i = MPU_NUM_STATIC_REGIONS; i < mpu_num_regions; i++) {
+        MPU->RNR = i;
+        if ((MPU->RBAR == rbar) && (MPU->RLAR == rlar)) {
+            return TFM_PLAT_ERR_SUCCESS;
+        }
+    }
+
+    if (mpu_num_regions >= ALIF_MPU_NUM_REGIONS) {
+        return TFM_PLAT_ERR_SYSTEM_ERR;
+    }
+
+    ARM_MPU_Disable();
+    ARM_MPU_SetRegion(mpu_num_regions, rbar, rlar);
+    mpu_num_regions++;
     ARM_MPU_Enable(MPU_CTRL_PRIVDEFENA_Msk);
 
     return TFM_PLAT_ERR_SUCCESS;
@@ -293,6 +442,9 @@ enum tfm_plat_err_t mpu_init_cfg(void)
 #ifdef TFM_FIH_PROFILE_ON
 fih_int fih_verify_mpu_cfg(void)
 {
+    ARM_MPU_Region_t regions[MPU_NUM_STATIC_REGIONS];
+    uint32_t i;
+
     if ((MPU->CTRL & (MPU_CTRL_ENABLE_Msk | MPU_CTRL_PRIVDEFENA_Msk)) !=
         (MPU_CTRL_ENABLE_Msk | MPU_CTRL_PRIVDEFENA_Msk)) {
         FIH_RET(fih_int_encode(TFM_PLAT_ERR_SYSTEM_ERR));
@@ -301,10 +453,19 @@ fih_int fih_verify_mpu_cfg(void)
     if (((MPU->MAIR0 >> (MPU_ATTR_IDX_DEVICE * 8U)) & 0xFFU) != MPU_ATTR_DEVICE) {
         FIH_RET(fih_int_encode(TFM_PLAT_ERR_SYSTEM_ERR));
     }
-
-    MPU->RNR = 0U;
-    if ((MPU->RBAR != MPU_MRAM_RW_RBAR) || (MPU->RLAR != MPU_MRAM_RW_RLAR)) {
+#if TFM_ISOLATION_LEVEL == 2
+    if ((((MPU->MAIR0 >> (MPU_ATTR_IDX_CODE * 8U)) & 0xFFU) != MPU_ATTR_CODE) ||
+        (((MPU->MAIR0 >> (MPU_ATTR_IDX_DATA * 8U)) & 0xFFU) != MPU_ATTR_DATA)) {
         FIH_RET(fih_int_encode(TFM_PLAT_ERR_SYSTEM_ERR));
+    }
+#endif
+
+    mpu_get_static_regions(regions);
+    for (i = 0U; i < MPU_NUM_STATIC_REGIONS; i++) {
+        MPU->RNR = i;
+        if ((MPU->RBAR != regions[i].RBAR) || (MPU->RLAR != regions[i].RLAR)) {
+            FIH_RET(fih_int_encode(TFM_PLAT_ERR_SYSTEM_ERR));
+        }
     }
 
     FIH_RET(fih_int_encode(TFM_PLAT_ERR_SUCCESS));

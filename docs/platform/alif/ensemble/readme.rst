@@ -25,9 +25,9 @@ The following targets are supported:
 | ``alif/ensemble/e8/rtss_hp``  | Ensemble E8, RTSS-HP (Cortex-M55)       |
 +-------------------------------+-----------------------------------------+
 
-The port supports isolation level 1 and the Platform, Internal Trusted
-Storage, Crypto, Protected Storage, Initial Attestation and Firmware Update
-partitions. MCUboot is used as BL2 with the swap-move upgrade strategy.
+The port supports isolation levels 1 and 2, and the Platform, Internal
+Trusted Storage, Crypto, Protected Storage, Initial Attestation and Firmware
+Update partitions. MCUboot is used as BL2 with the swap-move upgrade strategy.
 
 The code shared by the Alif targets is in ``platform/ext/target/alif/common``.
 The memory regions that differ between the SoCs are in the
@@ -109,6 +109,24 @@ value is 0x00. The writable MRAM areas are mapped as Device memory by the MPU
 so that the writes reach the MRAM controller unmerged.
 
 The vector tables need a 2K alignment, so the image header is 0x800 bytes.
+
+Isolation
+---------
+
+The SAU and the TCM gate units separate the secure and non-secure states.
+The ITCM is secure, and the DTCM gate unit makes the DTCM after the secure
+data non-secure.
+
+At isolation level 1, all the secure partitions run privileged.
+
+At isolation level 2, selected with ``-DTFM_ISOLATION_LEVEL=2``, the
+Application RoT partitions, such as Protected Storage, run unprivileged. The
+secure MPU gives them access to their code and data, and to the peripherals
+that they declare as named MMIO assets. The other partitions and the SPM run
+privileged. Level 2 uses the IPC model of the SPM, which gives each partition
+its own stack, so it needs more secure RAM than level 1: the 64K secure data
+area of the E7 and E8 holds all the partitions above, but not the
+partitions of the tf-m-tests regression tests.
 
 Console
 -------
