@@ -12,6 +12,12 @@
 #define ALIF_CORE_CLOCK_HZ          160000000UL
 
 /*
+ * Clock of the APB peripherals, including the UARTs: SYST_PCLK runs at
+ * AXI / 4 with the PLL configuration set up by the Secure Enclave.
+ */
+#define ALIF_SYST_PCLK_HZ           100000000UL
+
+/*
  * The secure image shares the console UART of the E7 DevKit with the
  * non-secure image: UART2 on P1_0 (RX) and P1_1 (TX).
  */
@@ -21,6 +27,7 @@
 #define ALIF_STDIO_UART             2
 #define ALIF_STDIO_UART_RX_PIN      8       /* P1_0 */
 #define ALIF_STDIO_UART_TX_PIN      9       /* P1_1 */
-#define ALIF_STDIO_UART_PIN_FUNC    1
+#define ALIF_STDIO_UART_RX_PIN_FUNC 1
+#define ALIF_STDIO_UART_TX_PIN_FUNC 1
 
 #endif /* __DEVICE_CFG_H__ */

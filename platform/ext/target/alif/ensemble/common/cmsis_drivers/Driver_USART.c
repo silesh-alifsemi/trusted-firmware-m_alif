@@ -21,11 +21,8 @@
 #define ARG_UNUSED(arg)  ((void)(arg))
 #endif
 
-/*
- * The UART is clocked from SYST_PCLK. It runs at AXI / 4, i.e. 100 MHz with
- * the PLL configuration set up by the Secure Enclave.
- */
-#define UART_CLOCK_HZ            100000000UL
+/* The UART is clocked from SYST_PCLK, see device_cfg.h */
+#define UART_CLOCK_HZ            ALIF_SYST_PCLK_HZ
 
 /* UART registers, 32-bit spaced */
 #define UART_THR                 0x00U
@@ -90,9 +87,9 @@ static int32_t ARM_USART_Initialize(ARM_USART_SignalEvent_t cb_event)
     ARG_UNUSED(cb_event);
 
     /* Route the UART to its pins */
-    REG32(PINMUX_PIN_REG(ALIF_STDIO_UART_RX_PIN)) = ALIF_STDIO_UART_PIN_FUNC |
+    REG32(PINMUX_PIN_REG(ALIF_STDIO_UART_RX_PIN)) = ALIF_STDIO_UART_RX_PIN_FUNC |
                                                      PINMUX_READ_ENABLE;
-    REG32(PINMUX_PIN_REG(ALIF_STDIO_UART_TX_PIN)) = ALIF_STDIO_UART_PIN_FUNC;
+    REG32(PINMUX_PIN_REG(ALIF_STDIO_UART_TX_PIN)) = ALIF_STDIO_UART_TX_PIN_FUNC;
 
     /* Select the SYST_PCLK clock and enable it */
     REG32(CLKCTL_PER_SLV_UART_CTRL) |= (1UL << (8U + ALIF_STDIO_UART));
