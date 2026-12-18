@@ -15,6 +15,8 @@ The following targets are supported:
 +===============================+=========================================+
 | ``alif/ensemble/e7/rtss_he``  | Ensemble E7, RTSS-HE (Cortex-M55)       |
 +-------------------------------+-----------------------------------------+
+| ``alif/ensemble/e7/rtss_hp``  | Ensemble E7, RTSS-HP (Cortex-M55)       |
++-------------------------------+-----------------------------------------+
 | ``alif/ensemble/e8/rtss_he``  | Ensemble E8, RTSS-HE (Cortex-M55)       |
 +-------------------------------+-----------------------------------------+
 | ``alif/ensemble/e8/rtss_hp``  | Ensemble E8, RTSS-HP (Cortex-M55)       |
