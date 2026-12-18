@@ -17,6 +17,3 @@ tfm_invalid_config(NOT BL2)
 
 # Only isolation level 1 is implemented
 tfm_invalid_config(TFM_ISOLATION_LEVEL GREATER 1)
-
-# The Firmware Update partition is not ported yet
-tfm_invalid_config(TFM_PARTITION_FIRMWARE_UPDATE)

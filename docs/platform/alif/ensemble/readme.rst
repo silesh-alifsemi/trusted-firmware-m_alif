@@ -23,8 +23,8 @@ The following targets are supported:
 +-------------------------------+-----------------------------------------+
 
 The port supports isolation level 1 and the Platform, Internal Trusted
-Storage, Crypto, Protected Storage and Initial Attestation partitions. MCUboot
-is used as BL2 with the swap-move upgrade strategy.
+Storage, Crypto, Protected Storage, Initial Attestation and Firmware Update
+partitions. MCUboot is used as BL2 with the swap-move upgrade strategy.
 
 The code shared by the Ensemble targets is in
 ``platform/ext/target/alif/ensemble/common``. The memory regions that differ
@@ -169,13 +169,19 @@ write zeros to its 16K OTP emulation area at offset 0x1FC000.
 Firmware update
 ---------------
 
-An update image is programmed in the secondary slot of its image with the
-Alif Security Toolkit, as the non-secure image cannot write the secondary
-slots. The image must be signed with ``--align 16 --pad --erased-val 0``, and
-with ``--confirm`` to make the update permanent. On the next boot MCUboot
-verifies the image and swaps it with the one in the primary slot. An update
-signed without ``--confirm`` is a test: MCUboot swaps the previous image back
-on the following boot.
+The non-secure image cannot write the secondary slots. It updates the
+images through the Firmware Update partition, enabled with
+``-DTFM_PARTITION_FIRMWARE_UPDATE=ON -DMCUBOOT_DATA_SHARING=ON``, and the PSA
+Firmware Update API: component 0 is the secure image and component 1 the
+non-secure image. The partition writes the signed image, as produced by the
+build, to the secondary slot and marks it for a test swap. After the reboot,
+the new image is running and must be accepted with ``psa_fwu_accept()``,
+otherwise MCUboot swaps the previous image back on the next boot.
+
+An update image can also be programmed in the secondary slot of its image
+with the Alif Security Toolkit. It must then be signed with ``--align 16 --pad
+--erased-val 0``, and with ``--confirm`` to make the update permanent without
+accepting it.
 
 --------------
 

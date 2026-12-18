@@ -8,6 +8,7 @@
 # Platform-specific configurations
 set(CONFIG_TFM_USE_TRUSTZONE            ON)
 set(TFM_MULTI_CORE_TOPOLOGY             OFF)
+set(PLATFORM_HAS_FIRMWARE_UPDATE_SUPPORT ON)
 
 # MRAM is programmed 128 bits at a time, and the flash driver erases it by
 # writing zeros

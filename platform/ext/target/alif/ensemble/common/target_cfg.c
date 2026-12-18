@@ -21,17 +21,26 @@
 /* MPU memory attribute index for Device memory */
 #define MPU_ATTR_IDX_DEVICE     0U
 
-/* MRAM areas written by the secure image */
-#define MRAM_STORAGE_BASE       (FLASH_BASE_ADDRESS + FLASH_STORAGE_AREA_OFFSET)
-#define MRAM_STORAGE_LIMIT      (MRAM_STORAGE_BASE + FLASH_STORAGE_AREA_SIZE - 1)
+/*
+ * MRAM areas written by the secure image: the storage areas, and for the
+ * Firmware Update partition the image slots, including the trailer of the
+ * secure image primary slot. So the area starts after the secure image code
+ * and ends with the MRAM region of the core.
+ */
+#define MRAM_RW_BASE            (S_CODE_LIMIT + 1)
+#define MRAM_RW_LIMIT           (FLASH_BASE_ADDRESS + FLASH_TOTAL_SIZE - 1)
 
-/* Storage areas: read-write, privileged only, execute never */
-#define MPU_STORAGE_RBAR        ARM_MPU_RBAR(MRAM_STORAGE_BASE, ARM_MPU_SH_NON, \
+/* Writable MRAM: read-write, privileged only, execute never */
+#define MPU_MRAM_RW_RBAR        ARM_MPU_RBAR(MRAM_RW_BASE, ARM_MPU_SH_NON, \
                                              ARM_MPU_AP_RW, ARM_MPU_AP_PO, 1U)
-#define MPU_STORAGE_RLAR        ARM_MPU_RLAR(MRAM_STORAGE_LIMIT, \
+#define MPU_MRAM_RW_RLAR        ARM_MPU_RLAR(MRAM_RW_LIMIT, \
                                              MPU_ATTR_IDX_DEVICE)
 #define MPU_ATTR_DEVICE         ARM_MPU_ATTR(ARM_MPU_ATTR_DEVICE, \
                                              ARM_MPU_ATTR_DEVICE_nGnRE)
+
+#if ((MRAM_RW_BASE % 32) != 0)
+#error "The writable MRAM area must be aligned to the 32 bytes MPU granule"
+#endif
 
 /* Number of SAU regions of the RTSS cores */
 #define ALIF_SAU_NUM_REGIONS    8U
@@ -274,7 +283,7 @@ enum tfm_plat_err_t mpu_init_cfg(void)
     ARM_MPU_Disable();
 
     ARM_MPU_SetMemAttr(MPU_ATTR_IDX_DEVICE, MPU_ATTR_DEVICE);
-    ARM_MPU_SetRegion(0U, MPU_STORAGE_RBAR, MPU_STORAGE_RLAR);
+    ARM_MPU_SetRegion(0U, MPU_MRAM_RW_RBAR, MPU_MRAM_RW_RLAR);
 
     ARM_MPU_Enable(MPU_CTRL_PRIVDEFENA_Msk);
 
@@ -294,7 +303,7 @@ fih_int fih_verify_mpu_cfg(void)
     }
 
     MPU->RNR = 0U;
-    if ((MPU->RBAR != MPU_STORAGE_RBAR) || (MPU->RLAR != MPU_STORAGE_RLAR)) {
+    if ((MPU->RBAR != MPU_MRAM_RW_RBAR) || (MPU->RLAR != MPU_MRAM_RW_RLAR)) {
         FIH_RET(fih_int_encode(TFM_PLAT_ERR_SYSTEM_ERR));
     }
 
