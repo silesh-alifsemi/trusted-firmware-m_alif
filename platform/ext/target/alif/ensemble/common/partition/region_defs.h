@@ -85,6 +85,12 @@
 #define NS_DATA_SIZE    (ALIF_DTCM_SIZE - S_DATA_OVERALL_SIZE)
 #define NS_DATA_LIMIT   (NS_DATA_START + NS_DATA_SIZE - 1)
 
+/* The DTCM gate unit sets the security of the DTCM by blocks */
+#if ((S_DATA_OVERALL_SIZE % ALIF_DTGU_BLOCK_SIZE) != 0) || \
+    ((ALIF_DTCM_SIZE % ALIF_DTGU_BLOCK_SIZE) != 0)
+#error "The secure data must end on a DTCM gate unit block boundary"
+#endif
+
 /* Non-secure image primary slot */
 #define NS_PARTITION_START  (FLASH_BASE_ADDRESS + NS_IMAGE_PRIMARY_PARTITION_OFFSET)
 #define NS_PARTITION_SIZE   (FLASH_NS_PARTITION_SIZE)

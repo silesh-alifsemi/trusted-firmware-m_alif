@@ -30,6 +30,7 @@
 #define __FLASH_LAYOUT_H__
 
 #define ALIF_DTCM_SIZE                  (0x100000)  /* 1 MB */
+#define ALIF_DTGU_BLOCK_SIZE            (0x4000)    /* 16 KB */
 
 /* MRAM region of the HP core, it follows the one of the HE core */
 #define ALIF_MRAM_REGION_OFFSET         (0x200000)
