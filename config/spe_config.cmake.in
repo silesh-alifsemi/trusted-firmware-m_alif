@@ -30,6 +30,7 @@ set(MCUBOOT_ENC_KEY_LEN                    @MCUBOOT_ENC_KEY_LEN@)
 set(MCUBOOT_KEY_ENC                        @MCUBOOT_KEY_ENC@)
 set(MCUBOOT_MEASURED_BOOT                  @MCUBOOT_MEASURED_BOOT@)
 set(MCUBOOT_ALIGN_VAL                      @MCUBOOT_ALIGN_VAL@)
+set(MCUBOOT_ERASED_VAL                     @MCUBOOT_ERASED_VAL@)
 set(MCUBOOT_UPGRADE_STRATEGY               @MCUBOOT_UPGRADE_STRATEGY@)
 set(MCUBOOT_S_IMAGE_MIN_VER                @MCUBOOT_S_IMAGE_MIN_VER@)
 

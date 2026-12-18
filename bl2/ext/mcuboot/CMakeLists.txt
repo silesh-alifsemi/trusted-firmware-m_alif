@@ -188,6 +188,7 @@ if (PLATFORM_DEFAULT_IMAGE_SIGNING)
             -k ${MCUBOOT_KEY_S}
             --public-key-format $<IF:$<BOOL:${MCUBOOT_HW_KEY}>,full,hash>
             --align ${MCUBOOT_ALIGN_VAL}
+            --erased-val ${MCUBOOT_ERASED_VAL}
             --pad
             --pad-header
             -H ${BL2_HEADER_SIZE}

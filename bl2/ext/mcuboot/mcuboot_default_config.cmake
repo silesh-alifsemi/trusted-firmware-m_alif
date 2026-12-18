@@ -24,6 +24,7 @@ set(MCUBOOT_UPGRADE_STRATEGY            "OVERWRITE_ONLY" CACHE STRING "Upgrade s
 set(BL2_HEADER_SIZE                     0x400       CACHE STRING    "Header size")
 set(BL2_TRAILER_SIZE                    0x400       CACHE STRING    "Trailer size")
 set(MCUBOOT_ALIGN_VAL                   1           CACHE STRING    "align option for mcuboot and build image with imgtool [1, 2, 4, 8, 16, 32]")
+set(MCUBOOT_ERASED_VAL                  0xff        CACHE STRING    "Value read back from erased flash, used by imgtool to pad the images [0, 0xff]")
 set(MCUBOOT_CONFIRM_IMAGE               OFF         CACHE BOOL      "Whether to confirm the image if REVERT is supported in MCUboot")
 
 # Specifying a scope of the accepted values of MCUBOOT_UPGRADE_STRATEGY for
@@ -34,6 +35,10 @@ set_property(CACHE MCUBOOT_UPGRADE_STRATEGY PROPERTY STRINGS "OVERWRITE_ONLY;SWA
 # Specifying a scope of the accepted values of MCUBOOT_ALIGN_VAL for
 # platforms requiring specific flash alignmnent
 set_property(CACHE MCUBOOT_ALIGN_VAL PROPERTY STRINGS "1;2;4;8;16;32")
+
+# Specifying a scope of the accepted values of MCUBOOT_ERASED_VAL for
+# platforms whose erased flash does not read back as 0xff
+set_property(CACHE MCUBOOT_ERASED_VAL PROPERTY STRINGS "0;0xff")
 
 set(MCUBOOT_DIRECT_XIP_REVERT           OFF         CACHE BOOL      "Enable the revert mechanism in direct-xip mode")
 set(MCUBOOT_HW_ROLLBACK_PROT            ON          CACHE BOOL      "Enable security counter validation against non-volatile HW counters")

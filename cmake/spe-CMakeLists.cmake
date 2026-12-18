@@ -145,6 +145,7 @@ if(BL2 AND PLATFORM_DEFAULT_IMAGE_SIGNING)
                 --key ${CMAKE_CURRENT_SOURCE_DIR}/image_signing/keys/image_ns_signing_private_key.pem
                 --public-key-format $<IF:$<BOOL:${MCUBOOT_HW_KEY}>,full,hash>
                 --align ${MCUBOOT_ALIGN_VAL}
+                --erased-val ${MCUBOOT_ERASED_VAL}
                 --pad
                 --pad-header
                 -H ${BL2_HEADER_SIZE}
@@ -207,6 +208,7 @@ if(BL2 AND PLATFORM_DEFAULT_IMAGE_SIGNING)
                 --key ${CMAKE_CURRENT_SOURCE_DIR}/image_signing/keys/image_s_signing_private_key.pem
                 --public-key-format $<IF:$<BOOL:${MCUBOOT_HW_KEY}>,full,hash>
                 --align ${MCUBOOT_ALIGN_VAL}
+                --erased-val ${MCUBOOT_ERASED_VAL}
                 --pad
                 --pad-header
                 -H ${BL2_HEADER_SIZE}
