@@ -6,6 +6,7 @@ Alif Semiconductor
     :maxdepth: 1
     :titlesonly:
 
+    Balletto <balletto/readme.rst>
     Ensemble <ensemble/readme.rst>
 
 --------------
