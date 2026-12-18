@@ -45,6 +45,28 @@
 #define NS_IMAGE_MAX_SIZE   (FLASH_NS_PARTITION_SIZE - BL2_HEADER_SIZE - \
                              BL2_TRAILER_SIZE)
 
+#ifdef MCUBOOT_SWAP_USING_MOVE
+/*
+ * With the swap-move strategy, the image, including its TLVs, may not use the
+ * last sectors of the primary slot: they hold the image trailer, i.e. three
+ * status entries per sector and five flag and magic fields, each written as
+ * one MRAM program unit, and one free sector that MCUboot moves the image
+ * into.
+ */
+#define ALIF_BOOT_TRAILER_SIZE   ((MCUBOOT_STATUS_MAX_ENTRIES * 3 + 5) * \
+                                  ALIF_MRAM_PROGRAM_UNIT)
+#define ALIF_SWAP_MOVE_RESERVED  ((((ALIF_BOOT_TRAILER_SIZE + \
+                                    FLASH_AREA_IMAGE_SECTOR_SIZE - 1) / \
+                                   FLASH_AREA_IMAGE_SECTOR_SIZE) + 1) * \
+                                 FLASH_AREA_IMAGE_SECTOR_SIZE)
+/* Space left for the image TLVs */
+#define ALIF_IMAGE_TLV_AREA_SIZE (0x400)
+
+#if (BL2_TRAILER_SIZE < (ALIF_SWAP_MOVE_RESERVED + ALIF_IMAGE_TLV_AREA_SIZE))
+#error "BL2_TRAILER_SIZE is too small for the swap-move upgrade strategy"
+#endif
+#endif /* MCUBOOT_SWAP_USING_MOVE */
+
 #define S_CODE_START    (FLASH_BASE_ADDRESS + S_IMAGE_PRIMARY_PARTITION_OFFSET + \
                          BL2_HEADER_SIZE)
 #define S_CODE_SIZE     (S_IMAGE_MAX_SIZE)

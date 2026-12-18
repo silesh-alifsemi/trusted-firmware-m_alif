@@ -24,7 +24,7 @@ The following targets are supported:
 
 The port supports isolation level 1 and the Platform, Internal Trusted
 Storage, Crypto, Protected Storage and Initial Attestation partitions. MCUboot
-is used as BL2 with the overwrite-only upgrade strategy.
+is used as BL2 with the swap-move upgrade strategy.
 
 The code shared by the Ensemble targets is in
 ``platform/ext/target/alif/ensemble/common``. The memory regions that differ
@@ -81,8 +81,15 @@ storage that follows it, so that one SAU region covers both. It is expected to
 write only the storage: if it overwrites its own primary slot, MCUboot does
 not boot it, as it verifies the primary slot on every boot.
 
-The scratch area is not used by the overwrite-only upgrade strategy, it is
-reserved so that the layout does not change if a swap strategy is used.
+With the swap-move upgrade strategy, MCUboot moves the image one sector up
+during an update and keeps the swap status in the image trailer at the end of
+the primary slot. So the last 13K of each primary slot, the trailer size
+``BL2_TRAILER_SIZE``, are not available to the image: three sectors for the
+trailer and the move, and 1K for the image TLVs. The scratch area is not used
+by this strategy, it is reserved for the swap-scratch strategy.
+
+The overwrite-only upgrade strategy is also supported, with
+``-DMCUBOOT_UPGRADE_STRATEGY=OVERWRITE_ONLY``.
 
 The first 64K of the DTCM at 0x20000000 holds the secure data, the rest of the
 DTCM (256K on RTSS-HE, 1M on RTSS-HP) is non-secure.
@@ -163,11 +170,12 @@ Firmware update
 ---------------
 
 An update image is programmed in the secondary slot of its image with the
-Alif Security Toolkit: the non-secure image cannot write the secondary slots,
-and the Firmware Update partition is not supported. The image must be signed
-with ``--align 16 --pad --erased-val 0 --overwrite-only``. On the next
-boot MCUboot verifies it and copies it over the primary slot. There is no
-revert with the overwrite-only strategy.
+Alif Security Toolkit, as the non-secure image cannot write the secondary
+slots. The image must be signed with ``--align 16 --pad --erased-val 0``, and
+with ``--confirm`` to make the update permanent. On the next boot MCUboot
+verifies the image and swaps it with the one in the primary slot. An update
+signed without ``--confirm`` is a test: MCUboot swaps the previous image back
+on the following boot.
 
 --------------
 

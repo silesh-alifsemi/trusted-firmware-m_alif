@@ -16,6 +16,12 @@ target_include_directories(platform_region_defs
         ${CMAKE_CURRENT_SOURCE_DIR}/partition
 )
 
+# For the check of the MCUboot trailer size in region_defs.h
+target_compile_definitions(platform_region_defs
+    INTERFACE
+        MCUBOOT_${MCUBOOT_UPGRADE_STRATEGY}
+)
+
 #========================= Platform common defs ===============================#
 
 target_sources(tfm_s
