@@ -13,6 +13,8 @@ The following targets are supported:
 +-------------------------------+-----------------------------------------+
 | Platform name                 | Core                                    |
 +===============================+=========================================+
+| ``alif/ensemble/e7/rtss_he``  | Ensemble E7, RTSS-HE (Cortex-M55)       |
++-------------------------------+-----------------------------------------+
 | ``alif/ensemble/e8/rtss_he``  | Ensemble E8, RTSS-HE (Cortex-M55)       |
 +-------------------------------+-----------------------------------------+
 | ``alif/ensemble/e8/rtss_hp``  | Ensemble E8, RTSS-HP (Cortex-M55)       |
@@ -93,8 +95,8 @@ The vector tables need a 2K alignment, so the image header is 0x800 bytes.
 Console
 -------
 
-TF-M and the non-secure image share the console UART of the E8 DevKit, at
-115200 baud 8N1:
+TF-M and the non-secure image share the console UART of the E7 and E8
+DevKits, at 115200 baud 8N1:
 
 - RTSS-HE: UART2, RX on P1_0 and TX on P1_1
 - RTSS-HP: UART4, RX on P12_1 and TX on P12_2
