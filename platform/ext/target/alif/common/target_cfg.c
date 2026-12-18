@@ -58,7 +58,7 @@ struct sau_cfg_t {
     bool nsc;
 };
 
-/* Ensemble has no IDAU, all non-secure regions are set up in the SAU */
+/* The Alif SoCs have no IDAU, all non-secure regions are set up in the SAU */
 static const struct sau_cfg_t sau_cfg[] = {
     /*
      * Non-secure image primary slot and the non-secure storage that follows

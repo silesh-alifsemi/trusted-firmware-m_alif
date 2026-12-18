@@ -7,7 +7,7 @@
 
 /*
  * Minimal transmit only CMSIS USART driver for the DesignWare (16550
- * compatible) UARTs of Ensemble, used for the secure image log.
+ * compatible) UARTs of the Alif SoCs, used for the secure image log.
  */
 
 #include <stdbool.h>

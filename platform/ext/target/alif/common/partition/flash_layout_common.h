@@ -6,7 +6,7 @@
  */
 
 /*
- * MRAM layout shared by the Ensemble RTSS cores. The target flash_layout.h
+ * MRAM layout shared by the Alif RTSS cores. The target flash_layout.h
  * sets the size of each area and includes this file, which places them one
  * after the other in the MRAM region owned by the core:
  *

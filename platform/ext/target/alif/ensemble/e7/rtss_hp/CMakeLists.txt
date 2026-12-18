@@ -7,4 +7,4 @@
 
 cmake_policy(SET CMP0076 NEW)
 
-include(${ALIF_ENSEMBLE_COMMON_DIR}/common.cmake)
+include(${ALIF_COMMON_DIR}/common.cmake)

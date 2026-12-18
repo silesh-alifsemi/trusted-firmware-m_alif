@@ -14,8 +14,8 @@
 #define NS_DRIVER_STDIO     Driver_USART_STDIO
 
 /*
- * Ensemble has no PPC, the type is only kept for the common TF-M platform
- * structures.
+ * The Alif SoCs have no PPC, the type is only kept for the common TF-M
+ * platform structures.
  */
 typedef enum {
     PPC_SP_DO_NOT_CONFIGURE = -1,

@@ -5,7 +5,8 @@
 #
 #-------------------------------------------------------------------------------
 
-# Ensemble RTSS-HE and RTSS-HP are Cortex-M55 cores with a double precision FPU
+# The RTSS-HE and RTSS-HP cores of the Alif SoCs are Cortex-M55 cores with a
+# double precision FPU
 set(TFM_SYSTEM_PROCESSOR cortex-m55)
 set(TFM_SYSTEM_ARCHITECTURE armv8.1-m.main)
 set(CONFIG_TFM_FP_ARCH "fpv5-d16")

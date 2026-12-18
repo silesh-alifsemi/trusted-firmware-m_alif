@@ -15,8 +15,8 @@ add_library(platform_ns)
 
 target_sources(platform_ns
     PRIVATE
-        device/source/startup_ensemble.c
-        device/source/system_ensemble.c
+        device/source/startup_alif.c
+        device/source/system_alif.c
         cmsis_drivers/Driver_USART.c
 )
 

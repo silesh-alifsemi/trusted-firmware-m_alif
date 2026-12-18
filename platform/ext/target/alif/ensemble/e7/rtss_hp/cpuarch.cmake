@@ -5,6 +5,6 @@
 #
 #-------------------------------------------------------------------------------
 
-set(ALIF_ENSEMBLE_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}/../../common")
+set(ALIF_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}/../../../common")
 
-include(${ALIF_ENSEMBLE_COMMON_DIR}/cpuarch.cmake)
+include(${ALIF_COMMON_DIR}/cpuarch.cmake)

@@ -6,8 +6,8 @@
  */
 
 /*
- * Isolation HAL for Ensemble. Only isolation level 1 is supported: the SAU
- * and the TCM gate units separate the SPE from the NSPE and all secure
+ * Isolation HAL for the Alif SoCs. Only isolation level 1 is supported: the
+ * SAU and the TCM gate units separate the SPE from the NSPE and all secure
  * partitions run privileged. The secure MPU only sets the memory attributes
  * needed to write MRAM.
  */
@@ -94,9 +94,9 @@ FIH_RET_TYPE(enum tfm_hal_status_t) tfm_hal_bind_boundary(
     get_partition_named_mmio_list(&mmio_list, &mmio_list_length);
 
     /*
-     * The partitions run privileged and Ensemble has no peripheral protection
-     * controller, so the peripherals need no set up. Only check that a named
-     * MMIO asset is one that the platform allows.
+     * The partitions run privileged and the Alif SoCs have no peripheral
+     * protection controller, so the peripherals need no set up. Only check
+     * that a named MMIO asset is one that the platform allows.
      */
     for (i = 0; i < p_ldinf->nassets; i++) {
         if (p_asset[i].attr & ASSET_ATTR_NUMBERED_MMIO) {

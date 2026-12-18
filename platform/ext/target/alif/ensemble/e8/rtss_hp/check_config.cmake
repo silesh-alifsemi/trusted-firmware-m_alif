@@ -5,4 +5,4 @@
 #
 #-------------------------------------------------------------------------------
 
-include(${ALIF_ENSEMBLE_COMMON_DIR}/check_config.cmake)
+include(${ALIF_COMMON_DIR}/check_config.cmake)

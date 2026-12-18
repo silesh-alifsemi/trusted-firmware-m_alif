@@ -44,6 +44,6 @@ typedef enum IRQn {
 
 #include "core_cm55.h"
 #include "platform_base_address.h"
-#include "system_ensemble.h"
+#include "system_alif.h"
 
 #endif /* __CMSIS_H__ */

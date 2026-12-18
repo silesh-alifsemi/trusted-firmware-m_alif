@@ -5,8 +5,8 @@
  *
  */
 
-#ifndef __SYSTEM_ENSEMBLE_H__
-#define __SYSTEM_ENSEMBLE_H__
+#ifndef __SYSTEM_ALIF_H__
+#define __SYSTEM_ALIF_H__
 
 #include <stdint.h>
 
@@ -25,4 +25,4 @@ void SystemCoreClockUpdate(void);
 }
 #endif
 
-#endif /* __SYSTEM_ENSEMBLE_H__ */
+#endif /* __SYSTEM_ALIF_H__ */

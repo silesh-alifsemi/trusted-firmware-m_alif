@@ -6,9 +6,9 @@
  */
 
 /*
- * Ensemble memory map as seen from an RTSS core, the parts common to all
- * Ensemble SoCs. There are no separate secure and non-secure aliases, the
- * security attribution is done by the SAU.
+ * Memory map as seen from an RTSS core, the parts common to all the Alif
+ * SoCs. There are no separate secure and non-secure aliases, the security
+ * attribution is done by the SAU.
  *
  * The header is also used by the linker script, so no integer suffixes.
  */
@@ -17,7 +17,7 @@
 #define __PLATFORM_BASE_ADDRESS_H__
 
 /*
- * Memories. The SRAM and OSPI regions differ between the Ensemble SoCs, see
+ * Memories. The SRAM and OSPI regions differ between the SoCs, see
  * soc_memory_map.h.
  */
 #define ALIF_DTCM_BASE                 0x20000000
