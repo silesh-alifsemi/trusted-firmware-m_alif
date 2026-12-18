@@ -16,6 +16,7 @@
 #include "device_cfg.h"
 #include "flash_layout.h"
 #include "tfm_peripherals_def.h"
+#include "soc_memory_map.h"
 
 /* MPU memory attribute index for Device memory */
 #define MPU_ATTR_IDX_DEVICE     0U
@@ -31,6 +32,9 @@
                                              MPU_ATTR_IDX_DEVICE)
 #define MPU_ATTR_DEVICE         ARM_MPU_ATTR(ARM_MPU_ATTR_DEVICE, \
                                              ARM_MPU_ATTR_DEVICE_nGnRE)
+
+/* Number of SAU regions of the RTSS cores */
+#define ALIF_SAU_NUM_REGIONS    8U
 
 /* Key value to write AIRCR */
 #define SCB_AIRCR_WRITE_MASK ((0x5FAUL << SCB_AIRCR_VECTKEY_Pos))
@@ -68,37 +72,12 @@ static const struct sau_cfg_t sau_cfg[] = {
         NS_DATA_LIMIT,
         false,
     },
-    /* SRAM0 and SRAM1, and their striped view */
-    {
-        ALIF_SRAM_BASE,
-        ALIF_SRAM_LIMIT,
-        false,
-    },
-    /* Host peripherals (clocks, pinmux, power control) */
-    {
-        ALIF_HOST_PERIPH_BASE,
-        ALIF_HOST_PERIPH_LIMIT,
-        false,
-    },
-    /* Local and shared peripherals */
-    {
-        ALIF_PERIPH_BASE,
-        ALIF_PERIPH_LIMIT,
-        false,
-    },
-    /* OSPI controllers and their AES engines */
-    {
-        ALIF_OSPI_CTRL_BASE,
-        ALIF_OSPI_CTRL_LIMIT,
-        false,
-    },
-    /* OSPI XIP windows */
-    {
-        ALIF_OSPI_XIP_BASE,
-        ALIF_OSPI_XIP_LIMIT,
-        false,
-    },
+    /* Memories and peripherals of the SoC */
+    ALIF_SOC_SAU_CFG,
 };
+
+_Static_assert(ARRAY_SIZE(sau_cfg) <= ALIF_SAU_NUM_REGIONS,
+               "Too many SAU regions");
 
 /*
  * DTCM gate unit, the ITCM stays secure. The DTCM has no separate secure and

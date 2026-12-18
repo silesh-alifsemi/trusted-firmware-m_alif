@@ -23,7 +23,8 @@ Storage, Crypto, Protected Storage and Initial Attestation partitions. MCUboot
 is used as BL2 with the overwrite-only upgrade strategy.
 
 The code shared by the Ensemble targets is in
-``platform/ext/target/alif/ensemble/common``.
+``platform/ext/target/alif/ensemble/common``. The memory regions that differ
+between the SoCs are in the ``soc_memory_map.h`` header of each SoC directory.
 
 .. warning::
 

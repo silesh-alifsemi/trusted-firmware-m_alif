@@ -52,6 +52,8 @@ endif()
 target_include_directories(platform_s
     PUBLIC
         ${CMAKE_CURRENT_SOURCE_DIR}
+        # SoC directory of the target, for soc_memory_map.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/..
         ${ALIF_ENSEMBLE_COMMON_DIR}
         ${PLATFORM_DIR}/ext/target/arm/drivers/tgu
 )
